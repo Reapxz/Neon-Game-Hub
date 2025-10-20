@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clicker Game</title>
+  <style>
+    body{margin:0;background:#0a0a0f;color:#0ff;font-family:Arial, sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;}
+    button{padding:20px 40px;font-size:2rem;border:none;border-radius:15px;background:#00bcd4;color:#fff;cursor:pointer;transition:0.3s;margin:10px;}
+    button:hover{background:#0097a7;}
+    .btn.back-btn{position:absolute;top:20px;left:20px;}
+    .btn.menu-btn{position:absolute;top:20px;right:20px;}
+    #menu{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.9);border:2px solid #0ff;border-radius:15px;padding:30px;text-align:center;display:none;box-shadow:0 0 20px #0ff;}
+    #menu h2{color:#0ff;margin-bottom:15px;}
+    #menu button{display:block;width:100%;margin:10px 0;padding:10px;border:none;border-radius:10px;background:#00bcd4;color:white;cursor:pointer;transition:0.3s;}
+    #menu button:hover{background:#0097a7;}
+    #score{font-size:2rem;margin-top:30px;text-shadow:0 0 10px #0ff;}
+  </style>
+</head>
+<body>
+<button class="btn back-btn" onclick="window.location='index.html'">⬅ Home</button>
+<button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+<h1>🔥 Click Fast!</h1>
+<button id="clickBtn">Click Me</button>
+<div id="score">Score: 0</div>
+
+<div id="menu">
+  <h2>⚙️ Menu</h2>
+  <button onclick="togglePause()">Pause / Resume</button>
+  <button onclick="toggleCheat()">Cheat: Double Points</button>
+  <button onclick="setDifficulty('easy')">Easy (Click +1)</button>
+  <button onclick="setDifficulty('medium')">Medium (Click +2)</button>
+  <button onclick="setDifficulty('hard')">Hard (Click +3)</button>
+  <button onclick="resetGame()">Reset Game</button>
+  <button onclick="toggleMenu()">Close Menu</button>
+</div>
+
+<script>
+let score=0, paused=false, cheat=false, multiplier=1;
+const btn=document.getElementById("clickBtn"), scoreDisplay=document.getElementById("score");
+
+function toggleMenu(){document.getElementById("menu").style.display=document.getElementById("menu").style.display==='block'?'none':'block';paused=document.getElementById("menu").style.display==='block';}
+function togglePause(){paused=!paused;toggleMenu();}
+function toggleCheat(){cheat=!cheat; alert("Double Points "+(cheat?"Activated":"Deactivated")); }
+function setDifficulty(level){
+  if(level==='easy') multiplier=1;
+  if(level==='medium') multiplier=2;
+  if(level==='hard') multiplier=3;
+  alert("Difficulty: "+level.toUpperCase());
+}
+function resetGame(){score=0;multiplier=1;cheat=false;updateScore(); toggleMenu();}
+
+btn.addEventListener('click',()=>{
+  if(paused) return;
+  score += multiplier * (cheat?2:1);
+  updateScore();
+});
+
+function updateScore(){scoreDisplay.textContent="Score: "+score;}
+updateScore();
+</script>
+</body>
+</html>

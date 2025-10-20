@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Endless Platformer</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #222; color: white; font-family: Arial, sans-serif; }
+    canvas { display: block; margin: auto; background: #333; }
+    .btn {
+      position: absolute;
+      top: 20px;
+      background: #00bcd4;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.3s;
+    }
+    .btn:hover { background: #0097a7; }
+    .back-btn { left: 20px; }
+    .menu-btn { right: 20px; }
+
+    /* Overlay menu */
+    #menu, #startMenu {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.9);
+      border: 2px solid #00bcd4;
+      border-radius: 15px;
+      padding: 30px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 20px rgba(0,188,212,0.5);
+    }
+    #startMenu { display: block; }
+    #menu h2, #startMenu h2 { margin-bottom: 15px; color: #00e5ff; }
+    #menu button, #startMenu button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #00bcd4;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    #menu button:hover, #startMenu button:hover { background: #0097a7; }
+  </style>
+</head>
+<body>
+  <button class="btn back-btn" onclick="window.location='index.html'">⬅ Back to Home</button>
+  <button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+
+  <canvas id="game" width="800" height="400"></canvas>
+
+  <!-- Start Menu -->
+  <div id="startMenu">
+    <h2>🏃 Endless Platformer</h2>
+    <button onclick="startGame()">Start Game</button>
+    <hr>
+    <h3>Difficulty</h3>
+    <button onclick="setDifficulty('easy')">Easy</button>
+    <button onclick="setDifficulty('medium')">Medium</button>
+    <button onclick="setDifficulty('hard')">Hard</button>
+  </div>
+
+  <!-- Pause / Cheat Menu -->
+  <div id="menu">
+    <h2>⚙️ Game Menu</h2>
+    <button onclick="togglePause()">Pause / Resume</button>
+    <button onclick="toggleCheat()">Cheat: High Jump / Slow Obstacles</button>
+    <button onclick="resetGame()">Reset Game</button>
+    <button onclick="toggleMenu()">Close Menu</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    // Constants
+    const groundY = 370;   // top of ground
+    const playerSize = 30;
+
+    // Game Variables
+    let player = {x:100, y:groundY - playerSize, vy:0, jumping:false};
+    let gravity = 0.8, jumpPower = 15;
+    let score = 0;
+    let obstacles = [];
+    let obstacleSpeed = 5;
+    let paused = false, cheatActive = false, gameStarted = false;
+
+    // Sounds
+    const jumpSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+    const crashSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+    const scoreSound = new Audio("https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg");
+
+    // Difficulty
+    function setDifficulty(level){
+      if(level==='easy'){obstacleSpeed=3; gravity=0.7;}
+      if(level==='medium'){obstacleSpeed=5; gravity=0.8;}
+      if(level==='hard'){obstacleSpeed=7; gravity=0.9;}
+      alert("Difficulty set to "+level.toUpperCase());
+    }
+
+    // Cheat
+    function toggleCheat(){
+      cheatActive = !cheatActive;
+      jumpPower = cheatActive ? 25 : 15;
+      obstacleSpeed = cheatActive ? obstacleSpeed*0.7 : obstacleSpeed/(0.7);
+      alert("Cheat "+(cheatActive ? "Activated!" : "Deactivated!"));
+    }
+
+    // Menu
+    function toggleMenu(){
+      const menu = document.getElementById("menu");
+      menu.style.display = menu.style.display==='block' ? 'none':'block';
+      paused = menu.style.display==='block';
+    }
+
+    function togglePause(){ paused = !paused; toggleMenu(); }
+
+    // Start Game
+    function startGame(){
+      gameStarted = true;
+      document.getElementById("startMenu").style.display = "none";
+    }
+
+    // Reset Game
+    function resetGame(){
+      player = {x:100, y:groundY - playerSize, vy:0, jumping:false};
+      obstacles = [];
+      score = 0;
+      gravity = 0.8;
+      jumpPower = 15;
+      cheatActive = false;
+      paused = false;
+      gameStarted = false;
+      document.getElementById("startMenu").style.display = "block";
+    }
+
+    // Obstacles
+    function addObstacle(){ if(gameStarted && !paused) obstacles.push({x:800,width:30,height:Math.random()*40+30}); }
+    setInterval(addObstacle,1500);
+
+    // Input
+    document.addEventListener("keydown", e=>{
+      if(e.code==="Space" && !player.jumping && gameStarted && !paused){
+        player.vy = -jumpPower;
+        player.jumping = true;
+        jumpSound.play();
+      }
+    });
+
+    // Update
+    function update(){
+      if(paused || !gameStarted) return;
+
+      player.vy += gravity;
+      player.y += player.vy;
+
+      // Ground collision
+      if(player.y + playerSize > groundY){
+        player.y = groundY - playerSize;
+        player.vy = 0;
+        player.jumping = false;
+      }
+
+      // Move obstacles
+      obstacles.forEach(o=>o.x -= obstacleSpeed);
+      obstacles = obstacles.filter(o=>o.x > -50);
+
+      // Collision and scoring
+      obstacles.forEach(o=>{
+        if(player.x<o.x+o.width && player.x+playerSize>o.x && player.y+playerSize>groundY-o.height){
+          crashSound.play();
+          setTimeout(()=>alert("Game Over! Score: "+score),10);
+          resetGame();
+        }
+        if(o.x + o.width === player.x) {score++; scoreSound.play();}
+      });
+    }
+
+    // Draw
+    function draw(){
+      ctx.fillStyle="#333"; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      // Ground
+      ctx.fillStyle="#0f0"; ctx.fillRect(0,groundY,canvas.width,30);
+
+      // Player
+      ctx.fillStyle="#fff"; ctx.fillRect(player.x,player.y,playerSize,playerSize);
+
+      // Obstacles
+      ctx.fillStyle="red"; obstacles.forEach(o=>ctx.fillRect(o.x,groundY-o.height,o.width,o.height));
+
+      // Score
+      ctx.fillStyle="white"; ctx.font="20px Arial";
+      ctx.fillText("Score: "+score,10,30);
+
+      // Pause overlay
+      if(paused){
+        ctx.fillStyle="rgba(0,0,0,0.7)"; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle="#00e5ff"; ctx.font="30px Arial"; 
+        ctx.fillText("Game Paused",canvas.width/2-90,canvas.height/2);
+      }
+    }
+
+    // Game Loop
+    function loop(){ update(); draw(); requestAnimationFrame(loop); }
+    loop();
+  </script>
+</body>
+</html>

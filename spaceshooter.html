@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Space Shooter</title>
+  <style>
+    body{margin:0;background:#0a0a0f;color:#0ff;font-family:Arial;overflow:hidden;}
+    canvas{display:block;margin:auto;background:#111;}
+    .btn{position:absolute;top:20px;padding:10px 20px;border:none;border-radius:10px;background:#00bcd4;color:white;cursor:pointer;transition:0.3s;font-size:1rem;}
+    .btn:hover{background:#0097a7;}
+    .back-btn{left:20px;}
+    .menu-btn{right:20px;}
+    #startMenu,#menu{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.9);border:2px solid #0ff;border-radius:15px;padding:30px;text-align:center;display:none;box-shadow:0 0 20px #0ff;}
+    #startMenu{display:block;}
+    #startMenu h2,#menu h2{color:#0ff;margin-bottom:15px;}
+    #startMenu button,#menu button{display:block;width:100%;margin:10px 0;padding:10px;border:none;border-radius:10px;background:#00bcd4;color:white;cursor:pointer;transition:0.3s;}
+    #startMenu button:hover,#menu button:hover{background:#0097a7;}
+  </style>
+</head>
+<body>
+<button class="btn back-btn" onclick="window.location='index.html'">⬅ Home</button>
+<button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<div id="startMenu">
+  <h2>🚀 Space Shooter</h2>
+  <button onclick="startGame()">Start Game</button>
+  <hr>
+  <h3>Difficulty</h3>
+  <button onclick="setDifficulty('easy')">Easy</button>
+  <button onclick="setDifficulty('medium')">Medium</button>
+  <button onclick="setDifficulty('hard')">Hard</button>
+</div>
+
+<div id="menu">
+  <h2>⚙️ Menu</h2>
+  <button onclick="togglePause()">Pause / Resume</button>
+  <button onclick="toggleCheat()">Cheat: Rapid Fire</button>
+  <button onclick="resetGame()">Reset Game</button>
+  <button onclick="toggleMenu()">Close Menu</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+let ship={x:180,y:520,width:40,height:40}, bullets=[], enemies=[], score=0, paused=false, cheat=false, speed=5, gameStarted=false;
+
+// Menu functions
+function toggleMenu(){document.getElementById("menu").style.display=document.getElementById("menu").style.display==='block'?'none':'block';paused=document.getElementById("menu").style.display==='block';}
+function togglePause(){paused=!paused;toggleMenu();}
+function toggleCheat(){cheat=!cheat;alert("Rapid Fire "+(cheat?"Activated":"Deactivated"));}
+
+// Set difficulty
+function setDifficulty(level){
+  if(level==='easy') speed=3;
+  if(level==='medium') speed=5;
+  if(level==='hard') speed=7;
+  alert("Difficulty: "+level.toUpperCase());
+}
+
+// Start and reset
+function startGame(){gameStarted=true;document.getElementById("startMenu").style.display="none"; spawnEnemy();}
+function resetGame(){ship={x:180,y:520,width:40,height:40};bullets=[];enemies=[];score=0;paused=false;cheat=false;speed=5;gameStarted=false;document.getElementById("startMenu").style.display="block";}
+
+// Controls
+document.addEventListener('keydown',e=>{
+  if(!gameStarted || paused) return;
+  if(e.code==='ArrowLeft') ship.x=Math.max(0, ship.x-15);
+  if(e.code==='ArrowRight') ship.x=Math.min(canvas.width-ship.width, ship.x+15);
+  if(e.code==='Space') fireBullet();
+});
+
+// Fire bullet
+function fireBullet(){
+  if(!gameStarted || paused) return;
+  bullets.push({x:ship.x+18,y:ship.y,width:4,height:10});
+  if(cheat){
+    bullets.push({x:ship.x+12,y:ship.y,width:4,height:10});
+    bullets.push({x:ship.x+24,y:ship.y,width:4,height:10});
+  }
+}
+
+// Spawn enemies continuously
+function spawnEnemy(){
+  if(!gameStarted) return;
+  enemies.push({x:Math.random()*360, y:0, width:40, height:40});
+  setTimeout(spawnEnemy, 1000);
+}
+
+// Update game state
+function update(){
+  if(paused || !gameStarted) return;
+
+  bullets.forEach(b=>b.y-=10);
+  bullets = bullets.filter(b=>b.y>0);
+
+  enemies.forEach(e=>e.y+=speed);
+  enemies = enemies.filter(e=>e.y<canvas.height);
+
+  bullets.forEach((b,i)=>{enemies.forEach((e,j)=>{if(b.x<b.x+e.width && b.x+4>e.x && b.y<b.y+e.height && b.y+10>e.y){score++; bullets.splice(i,1); enemies.splice(j,1);}});});
+
+  if(enemies.some(e=>ship.x<e.x+e.width && ship.x+ship.width>e.x && ship.y<e.y+e.height && ship.y+ship.height>e.y)){
+    alert("Game Over! Score: "+score);
+    resetGame();
+  }
+}
+
+// Draw everything
+function draw(){
+  ctx.fillStyle="#111"; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#0ff"; ctx.fillRect(ship.x,ship.y,ship.width,ship.height);
+  ctx.fillStyle="#ff0"; bullets.forEach(b=>ctx.fillRect(b.x,b.y,b.width,b.height));
+  ctx.fillStyle="#f0f"; enemies.forEach(e=>ctx.fillRect(e.x,e.y,e.width,e.height));
+  ctx.fillStyle="#0ff"; ctx.font="20px Arial"; ctx.fillText("Score: "+score,10,30);
+}
+
+// Game loop
+function loop(){update(); draw(); requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>

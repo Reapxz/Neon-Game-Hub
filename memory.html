@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Memory Card Game</title>
+  <style>
+    body{
+      margin:0;
+      background:#0a0a0f;
+      color:#0ff;
+      font-family:Arial, sans-serif;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      height:100vh;
+    }
+    #game{
+      display:grid;
+      grid-template-columns:repeat(4,100px);
+      grid-gap:15px;
+    }
+    .card{
+      width:100px;
+      height:100px;
+      background:#111;
+      border:2px solid #0ff;
+      border-radius:10px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      font-size:2rem;
+      cursor:pointer;
+      color: transparent; /* hide text by default */
+      transition:0.3s;
+    }
+    .card.flipped{
+      color:#0ff; /* show text when flipped */
+    }
+    .btn{
+      position:absolute;
+      top:20px;
+      padding:10px 20px;
+      border:none;
+      border-radius:10px;
+      background:#00bcd4;
+      color:white;
+      cursor:pointer;
+      transition:0.3s;
+      font-size:1rem;
+    }
+    .btn:hover{background:#0097a7;}
+    .back-btn{left:20px;}
+    .menu-btn{right:20px;}
+    #menu{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.9);
+      border:2px solid #0ff;
+      border-radius:15px;
+      padding:30px;
+      text-align:center;
+      display:none;
+      box-shadow:0 0 20px #0ff;
+    }
+    #menu h2{color:#0ff;margin-bottom:15px;}
+    #menu button{
+      display:block;
+      width:100%;
+      margin:10px 0;
+      padding:10px;
+      border:none;
+      border-radius:10px;
+      background:#00bcd4;
+      color:white;
+      cursor:pointer;
+      transition:0.3s;
+    }
+    #menu button:hover{background:#0097a7;}
+  </style>
+</head>
+<body>
+<button class="btn back-btn" onclick="window.location='index.html'">⬅ Home</button>
+<button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+
+<div id="game"></div>
+
+<div id="menu">
+  <h2>⚙️ Menu</h2>
+  <button onclick="togglePause()">Pause / Resume</button>
+  <button onclick="toggleCheat()">Cheat: Reveal Cards</button>
+  <button onclick="setDifficulty('easy')">Easy (4 Pairs)</button>
+  <button onclick="setDifficulty('medium')">Medium (8 Pairs)</button>
+  <button onclick="setDifficulty('hard')">Hard (12 Pairs)</button>
+  <button onclick="setDifficulty('impossible')">Impossible</button>
+  <button onclick="resetGame()">Reset Game</button>
+  <button onclick="toggleMenu()">Close Menu</button>
+</div>
+
+<script>
+let cards=[], values=[], flipped=[], paused=false, cheat=false, pairs=8, impossible=false;
+const game=document.getElementById("game");
+
+function toggleMenu(){
+  document.getElementById("menu").style.display=document.getElementById("menu").style.display==='block'?'none':'block';
+  paused=document.getElementById("menu").style.display==='block';
+}
+
+function togglePause(){paused=!paused;toggleMenu();}
+function toggleCheat(){cheat=!cheat; revealCards(); alert("Cheat "+(cheat?"Activated":"Deactivated"));}
+
+function setDifficulty(level){
+  impossible=false;
+  if(level==='easy') pairs=4;
+  if(level==='medium') pairs=8;
+  if(level==='hard') pairs=12;
+  if(level==='impossible'){pairs=12; impossible=true;}
+  resetGame();
+  alert("Difficulty: "+level.toUpperCase());
+}
+
+function resetGame(){createCards(); flipped=[]; paused=false; cheat=false; toggleMenu();}
+
+function createCards(){
+  game.innerHTML='';
+  values=[];
+  for(let i=0;i<pairs;i++) values.push(i,i);
+  values.sort(()=>0.5-Math.random());
+  cards=[];
+  values.forEach(v=>{
+    const c=document.createElement('div'); 
+    c.classList.add('card'); 
+    c.textContent=v;
+    c.addEventListener('click',()=>flipCard(c,v));
+    game.appendChild(c); 
+    cards.push(c);
+  });
+}
+
+function flipCard(card,value){
+  if(paused || flipped.includes(card) || flipped.length>=2) return;
+  card.classList.add('flipped'); 
+  flipped.push(card);
+
+  if(flipped.length===2){
+    if(flipped[0].textContent===flipped[1].textContent){
+      flipped=[];
+    } else {
+      if(impossible){
+        alert("Oops! All cards reset for Impossible difficulty!");
+        resetGame();
+      } else {
+        setTimeout(()=>{flipped.forEach(c=>c.classList.remove('flipped')); flipped=[];},600);
+      }
+    }
+  }
+}
+
+function revealCards(){
+  cards.forEach(c=>c.classList.toggle('flipped',cheat));
+}
+
+// Initialize
+createCards();
+</script>
+</body>
+</html>

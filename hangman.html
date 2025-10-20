@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Neon Hangman</title>
+<style>
+  body {
+    margin: 0;
+    background: radial-gradient(circle at center, #0a0a0f 0%, #000010 100%);
+    color: #00fff0;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    overflow: hidden;
+  }
+  h1 {
+    text-shadow: 0 0 10px #00fff0, 0 0 20px #00fff0;
+    margin-top: 20px;
+    font-size: 2.5rem;
+  }
+  canvas {
+    display: block;
+    margin: 20px auto;
+    background: transparent;
+    width: 400px;
+    height: 400px;
+  }
+  #wordDisplay {
+    font-size: 2rem;
+    letter-spacing: 10px;
+    text-shadow: 0 0 10px #00fff0;
+  }
+  #letters button {
+    margin: 5px;
+    padding: 10px 14px;
+    font-size: 1rem;
+    color: #00fff0;
+    background: rgba(0, 255, 255, 0.1);
+    border: 1px solid #00fff0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  #letters button:hover {
+    background: #00fff0;
+    color: #000;
+  }
+  #message {
+    font-size: 1.5rem;
+    margin-top: 10px;
+  }
+  #difficultyMenu {
+    margin-top: 40px;
+  }
+  #difficultyMenu button {
+    margin: 10px;
+    padding: 10px 20px;
+    font-size: 1.2rem;
+    background: rgba(0,255,255,0.1);
+    border: 1px solid #00fff0;
+    color: #00fff0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  #difficultyMenu button:hover {
+    background: #00fff0;
+    color: #000;
+  }
+  #typedLetters {
+    margin-top: 20px;
+    font-size: 1.1rem;
+  }
+  #typedLetters span.correct {
+    color: #00ff88;
+  }
+  #typedLetters span.wrong {
+    color: #ff0040;
+  }
+  .back-btn {
+    position: absolute;
+    top: 20px; left: 20px;
+    background: #00bcd4;
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: 0.3s;
+  }
+  .back-btn:hover { background: #0097a7; }
+</style>
+</head>
+<body>
+<button class="back-btn" onclick="window.location='index.html'">⬅ Back to Home</button>
+<h1>💀 NEON HANGMAN 💀</h1>
+
+<div id="difficultyMenu">
+  <h2>Select Difficulty</h2>
+  <button onclick="startGame('easy')">Easy</button>
+  <button onclick="startGame('medium')">Medium</button>
+  <button onclick="startGame('hard')">Hard</button>
+</div>
+
+<canvas id="hangmanCanvas" width="400" height="400" style="display:none;"></canvas>
+
+<div id="wordDisplay"></div>
+<div id="message"></div>
+<div id="typedLetters"></div>
+<div id="letters"></div>
+
+<script>
+  const canvas = document.getElementById("hangmanCanvas");
+  const ctx = canvas.getContext("2d");
+  const wordDisplay = document.getElementById("wordDisplay");
+  const messageDiv = document.getElementById("message");
+  const difficultyMenu = document.getElementById("difficultyMenu");
+  const typedLettersDiv = document.getElementById("typedLetters");
+
+  const wordList = [
+    "neon","cyber","future","matrix","glitch","system","virus","android","plasma","energy",
+    "quantum","circuit","hacker","robot","chrome","laser","galaxy","data","server","pixel",
+    "code","stream","terminal","console","engine","neural","byte","packet","crypt","core",
+    "binary","network","firewall","portal","digital","cipher","zero","vector","signal",
+    "neutron","fusion","gravity","flux","shadow","mirror","spectrum","drone","phantom",
+    "nova","engineer","upload","download","static","scanner","magnet","motion","futuretech",
+    "encryption","algorithm","protocol","sequence","nebula","synthetic","virtual","cluster",
+    "archive","process","ghost","memory","processor","reboot","override","nanotech",
+    "prototype","cyberpunk","mainframe","vortex","quantify","dimension","metaverse",
+    "elemental","darknet","payload"
+  ];
+
+  let chosenWord = "";
+  let display = [];
+  let guessed = [];
+  let wrongGuesses = 0;
+  const maxWrong = 6;
+  let gameOver = false;
+
+  function startGame(difficulty) {
+    difficultyMenu.style.display = "none";
+    canvas.style.display = "block";
+    wrongGuesses = 0;
+    guessed = [];
+    typedLettersDiv.innerHTML = "";
+    gameOver = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let filteredWords;
+    if (difficulty === "easy") filteredWords = wordList.filter(w => w.length <= 6);
+    else if (difficulty === "medium") filteredWords = wordList.filter(w => w.length > 6 && w.length <= 9);
+    else filteredWords = wordList.filter(w => w.length > 9);
+
+    chosenWord = filteredWords[Math.floor(Math.random() * filteredWords.length)].toUpperCase();
+
+    // Always show first letter
+    let revealIndices = [0];
+
+    // Show last letter if word longer than 4
+    if (chosenWord.length > 4) revealIndices.push(chosenWord.length - 1);
+
+    // Show a random middle letter if word longer than 5
+    if (chosenWord.length > 5) {
+      const midIndex = Math.floor(chosenWord.length / 2 + Math.random() * (chosenWord.length / 3 - 1));
+      if (!revealIndices.includes(midIndex) && midIndex < chosenWord.length - 1) {
+        revealIndices.push(midIndex);
+      }
+    }
+
+    display = [];
+    for (let i = 0; i < chosenWord.length; i++) {
+      if (revealIndices.includes(i)) {
+        display.push(chosenWord[i]);
+      } else {
+        display.push("_");
+      }
+    }
+
+    updateWordDisplay();
+    drawHangman();
+    messageDiv.style.color = "#00fff0";
+    messageDiv.textContent = "Type or click letters to guess!";
+    createLetterButtons();
+    updateTypedLetters();
+  }
+
+  function updateWordDisplay() {
+    wordDisplay.textContent = display.join(" ");
+  }
+
+  function drawHangman() {
+    ctx.strokeStyle = "#00fff0";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#00fff0";
+    ctx.shadowBlur = 10;
+
+    ctx.beginPath();
+    ctx.moveTo(20, 380); ctx.lineTo(280, 380);
+    ctx.moveTo(60, 380); ctx.lineTo(60, 50);
+    ctx.lineTo(200, 50); ctx.lineTo(200, 100);
+    ctx.stroke();
+
+    const parts = [
+      () => { ctx.beginPath(); ctx.arc(200,130,30,0,Math.PI*2); ctx.stroke(); },
+      () => { ctx.beginPath(); ctx.moveTo(200,160); ctx.lineTo(200,260); ctx.stroke(); },
+      () => { ctx.beginPath(); ctx.moveTo(200,180); ctx.lineTo(160,220); ctx.stroke(); },
+      () => { ctx.beginPath(); ctx.moveTo(200,180); ctx.lineTo(240,220); ctx.stroke(); },
+      () => { ctx.beginPath(); ctx.moveTo(200,260); ctx.lineTo(170,320); ctx.stroke(); },
+      () => { ctx.beginPath(); ctx.moveTo(200,260); ctx.lineTo(230,320); ctx.stroke(); }
+    ];
+    for (let i = 0; i < wrongGuesses; i++) parts[i]();
+  }
+
+  function updateTypedLetters() {
+    let html = "<strong>Typed Letters:</strong> ";
+    for (let l of guessed) {
+      html += `<span class="${chosenWord.includes(l) ? 'correct' : 'wrong'}">${l}</span> `;
+    }
+    typedLettersDiv.innerHTML = html;
+  }
+
+  function endGame(win) {
+    gameOver = true;
+    const color = win ? "#00ff88" : "#ff0040";
+    messageDiv.style.color = color;
+    if (win) {
+      messageDiv.innerHTML = "✅ SYSTEM HACKED SUCCESSFULLY!";
+    } else {
+      messageDiv.innerHTML = `❌ SYSTEM LOCKED<br><span style="font-size:1.5rem; color:#ff0040; text-shadow:0 0 10px #ff0040;">WORD: ${chosenWord}</span>`;
+    }
+    document.getElementById("letters").innerHTML =
+      '<button onclick="location.reload()">Play Again</button>';
+  }
+
+  function guessLetter(letter) {
+    if (gameOver || guessed.includes(letter)) return;
+    guessed.push(letter);
+    let correct = false;
+
+    for (let i = 0; i < chosenWord.length; i++) {
+      if (chosenWord[i] === letter) {
+        display[i] = letter;
+        correct = true;
+      }
+    }
+
+    if (!correct) {
+      wrongGuesses++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawHangman();
+      if (wrongGuesses === maxWrong) {
+        endGame(false);
+      }
+    } else if (!display.includes("_")) {
+      endGame(true);
+    }
+
+    updateWordDisplay();
+    updateTypedLetters();
+  }
+
+  function createLetterButtons() {
+    const lettersDiv = document.getElementById("letters");
+    lettersDiv.innerHTML = "";
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for (let c of alphabet) {
+      const btn = document.createElement("button");
+      btn.textContent = c;
+      btn.onclick = () => {
+        guessLetter(c);
+        btn.disabled = true;
+        btn.style.opacity = 0.3;
+      };
+      lettersDiv.appendChild(btn);
+    }
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (/^[a-zA-Z]$/.test(e.key) && chosenWord && !gameOver) {
+      guessLetter(e.key.toUpperCase());
+      const btn = Array.from(document.querySelectorAll("#letters button"))
+        .find(b => b.textContent === e.key.toUpperCase());
+      if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = 0.3;
+      }
+    }
+  });
+</script>
+</body>
+</html>

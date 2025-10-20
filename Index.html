@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Game Hub</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background: radial-gradient(circle at center, #050007 0%, #000 100%);
+      color: #00f7ff;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas#particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .boot {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: black;
+      color: #00fff2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      z-index: 5;
+      text-shadow: 0 0 10px #00fff2, 0 0 20px #ff00ea;
+    }
+
+    .container {
+      text-align: center;
+      padding: 40px;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px #00f7ff, 0 0 20px #ff00ea;
+      animation: pulse 2s infinite alternate;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      color: #ff00ea;
+      margin-bottom: 40px;
+      text-shadow: 0 0 10px #ff00ea;
+    }
+
+    @keyframes pulse {
+      from { text-shadow: 0 0 5px #00f7ff; }
+      to { text-shadow: 0 0 20px #ff00ea, 0 0 40px #00f7ff; }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 30px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .card {
+      background: rgba(10, 10, 20, 0.8);
+      border: 1px solid rgba(0, 247, 255, 0.3);
+      border-radius: 15px;
+      padding: 30px 20px;
+      cursor: pointer;
+      color: white;
+      text-shadow: 0 0 10px #00f7ff;
+      transition: 0.3s;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 0 20px rgba(0, 247, 255, 0.4),
+                  0 0 40px rgba(255, 0, 200, 0.3);
+    }
+
+    footer {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <div class="boot" id="boot">
+    <p id="bootText">INITIALIZING SYSTEM...</p>
+  </div>
+
+  <div class="container" id="hub">
+    <h1>NEON GAME HUB</h1>
+    <h2>Enter the Grid of Retro Pulse Games</h2>
+
+    <div class="grid">
+      <div class="card" onclick="window.location='pong.html'">🏓 Pong</div>
+      <div class="card" onclick="window.location='flappy.html'">🐦 Flappy Bird</div>
+      <div class="card" onclick="window.location='platformer.html'">🏃 Endless Platformer</div>
+      <div class="card" onclick="window.location='snake.html'">🐍 Snake</div>
+      <div class="card" onclick="window.location='brick.html'">🧱 Brick Breaker</div>
+      <div class="card" onclick="window.location='space.html'">🚀 Space Shooter</div>
+      <div class="card" onclick="window.location='memory.html'">🧠 Memory Match</div>
+      <div class="card" onclick="window.location='clicker.html'">⚡ Clicker Game</div>
+      <div class="card" onclick="window.location='cybertyper.html'">⌨️ Cyber Typer</div>
+      <div class="card" onclick="window.location='hangman.html'">💀 Hangman</div>
+    </div>
+  </div>
+
+  <footer>© 2025 Neon Game Hub — Pulse in the Grid</footer>
+
+  <script>
+    // Boot-up sequence
+    const boot = document.getElementById('boot');
+    const bootText = document.getElementById('bootText');
+    const hub = document.getElementById('hub');
+
+    const lines = [
+      "INITIALIZING SYSTEM...",
+      "BOOT SEQUENCE COMPLETE.",
+      "ACCESS GRANTED.",
+      "WELCOME TO NEON GAME HUB."
+    ];
+
+    let i = 0;
+    const interval = setInterval(() => {
+      bootText.textContent = lines[i];
+      i++;
+      if (i >= lines.length) {
+        clearInterval(interval);
+        setTimeout(() => {
+          boot.style.display = "none";
+          hub.style.opacity = "1";
+        }, 1000);
+      }
+    }, 1000);
+
+    // Particle drift background
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + Math.random() * 100;
+        this.size = Math.random() * 2 + 1;
+        this.speed = Math.random() * 0.6 + 0.2;
+        this.color = Math.random() > 0.5 ? "#00f7ff" : "#ff00ea";
+        this.alpha = Math.random() * 0.8 + 0.2;
+      }
+      update() {
+        this.y -= this.speed;
+        if (this.y < -10) this.reset();
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    for (let i = 0; i < 200; i++) {
+      particles.push(new Particle());
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let p of particles) {
+        p.update();
+        p.draw();
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>

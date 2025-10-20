@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Brick Breaker</title>
+  <style>
+    body{margin:0;background:#0a0a0f;color:#0ff;font-family:Arial, sans-serif;overflow:hidden;}
+    canvas{display:block;margin:auto;background:#111;}
+    .btn{position:absolute;top:20px;padding:10px 20px;border:none;border-radius:10px;background:#00bcd4;color:white;cursor:pointer;transition:0.3s;font-size:1rem;}
+    .btn:hover{background:#0097a7;}
+    .back-btn{left:20px;}
+    .menu-btn{right:20px;}
+    #startMenu,#menu{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.9);border:2px solid #0ff;border-radius:15px;padding:30px;text-align:center;display:none;box-shadow:0 0 20px #0ff;}
+    #startMenu{display:block;}
+    #startMenu h2,#menu h2{color:#0ff;margin-bottom:15px;}
+    #startMenu button,#menu button{display:block;width:100%;margin:10px 0;padding:10px;border:none;border-radius:10px;background:#00bcd4;color:white;cursor:pointer;transition:0.3s;}
+    #startMenu button:hover,#menu button:hover{background:#0097a7;}
+  </style>
+</head>
+<body>
+<button class="btn back-btn" onclick="window.location='index.html'">⬅ Home</button>
+<button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+
+<canvas id="game" width="600" height="400"></canvas>
+
+<div id="startMenu">
+  <h2>🧱 Brick Breaker</h2>
+  <button onclick="startGame()">Start Game</button>
+  <hr>
+  <h3>Difficulty</h3>
+  <button onclick="setDifficulty('easy')">Easy</button>
+  <button onclick="setDifficulty('medium')">Medium</button>
+  <button onclick="setDifficulty('hard')">Hard</button>
+</div>
+
+<div id="menu">
+  <h2>⚙️ Menu</h2>
+  <button onclick="togglePause()">Pause / Resume</button>
+  <button onclick="toggleCheat()">Cheat: Wide Paddle</button>
+  <button onclick="resetGame()">Reset Game</button>
+  <button onclick="toggleMenu()">Close Menu</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+let paddleWidth=100, paddleHeight=10, paddleX=250, ballX=300, ballY=300, ballVX=4, ballVY=-4;
+let bricks=[], row=5,col=8, brickW=70, brickH=20, score=0, paused=false, cheat=false, speed=16, gameStarted=false;
+
+function toggleMenu(){document.getElementById("menu").style.display=document.getElementById("menu").style.display==='block'?'none':'block';paused=document.getElementById("menu").style.display==='block';}
+function togglePause(){paused=!paused;toggleMenu();}
+function toggleCheat(){cheat=!cheat;alert("Wide Paddle "+(cheat?"Activated":"Deactivated"));}
+function setDifficulty(level){if(level==='easy'){ballVX=3;ballVY=-3;} if(level==='medium'){ballVX=4;ballVY=-4;} if(level==='hard'){ballVX=5;ballVY=-5;} alert("Difficulty: "+level.toUpperCase());}
+function startGame(){gameStarted=true;document.getElementById("startMenu").style.display="none";}
+function resetGame(){paddleWidth=100; ballX=300; ballY=300; ballVX=4; ballVY=-4; score=0; bricks=[]; paused=false; cheat=false; gameStarted=false;document.getElementById("startMenu").style.display="block"; initBricks();}
+
+document.addEventListener('keydown',e=>{
+  if(!paused && gameStarted){
+    if(e.code==='ArrowLeft') paddleX-=20;
+    if(e.code==='ArrowRight') paddleX+=20;
+  }
+});
+
+function initBricks(){for(let r=0;r<row;r++){for(let c=0;c<col;c++){bricks.push({x: c*75+35, y: r*25+30, status:true});}}}
+initBricks();
+
+function update(){if(!gameStarted || paused) return;
+  ballX+=ballVX; ballY+=ballVY;
+  if(ballX<0||ballX>canvas.width) ballVX*=-1;
+  if(ballY<0) ballVY*=-1;
+  if(ballY>canvas.height){alert("Game Over! Score:"+score); resetGame();}
+  if(ballY>canvas.height-30 && ballX>paddleX && ballX<paddleX+(cheat?paddleWidth*1.5:paddleWidth)) ballVY*=-1;
+  bricks.forEach(b=>{if(b.status && ballX>b.x && ballX<b.x+brickW && ballY>b.y && ballY<b.y+brickH){ballVY*=-1; b.status=false; score++;}});
+}
+
+function draw(){
+  ctx.fillStyle="#111"; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#0ff"; ctx.fillRect(paddleX,canvas.height-30, cheat?paddleWidth*1.5:paddleWidth, paddleHeight);
+  ctx.beginPath(); ctx.arc(ballX,ballY,10,0,Math.PI*2); ctx.fill();
+  bricks.forEach(b=>{if(b.status){ctx.fillStyle="#f0f"; ctx.fillRect(b.x,b.y,brickW,brickH);}});
+  ctx.fillStyle="#0ff"; ctx.font="20px Arial"; ctx.fillText("Score: "+score,10,20);
+}
+
+function loop(){update(); draw(); requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>

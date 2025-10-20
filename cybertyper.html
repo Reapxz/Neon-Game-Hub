@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber Typer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
+  body {
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Orbitron', sans-serif;
+    background: radial-gradient(circle at bottom, #050014, #000);
+    color: #0ff;
+    text-shadow: 0 0 8px #0ff;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    background: radial-gradient(circle at center, #010a1a, #000);
+  }
+  #hud {
+    position: absolute;
+    top: 10px; left: 10px;
+    font-size: 1.1rem;
+  }
+  #combo {
+    position: absolute;
+    top: 10px; right: 150px;
+    font-size: 1.1rem;
+    color: #ff00ff;
+  }
+  #lives {
+    position: absolute;
+    top: 10px; right: 10px;
+    font-size: 1.3rem;
+    color: #ff0055;
+    text-shadow: 0 0 8px #ff0055;
+  }
+  .back-btn {
+    position: absolute;
+    top: 50px; right: 10px;
+    background: #0ff;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    cursor: pointer;
+    box-shadow: 0 0 10px #0ff;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .menu {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,20,0.9);
+    border: 2px solid #0ff;
+    box-shadow: 0 0 20px #0ff;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    width: 320px;
+  }
+  .menu button {
+    background: #0ff;
+    color: #000;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    border: none;
+    margin: 10px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .menu button:hover { box-shadow: 0 0 15px #0ff; }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="600"></canvas>
+<div id="hud">
+  Score: <span id="score">0</span> | Accuracy: <span id="accuracy">100</span>%
+</div>
+<div id="combo">Combo: <span id="comboCount">0</span>x</div>
+<div id="lives">❤️❤️❤️❤️❤️</div>
+<button class="back-btn" onclick="window.location='index.html'">⬅ Back</button>
+
+<div id="menu" class="menu">
+  <h2>CYBER TYPER</h2>
+  <p>Choose Difficulty</p>
+  <button onclick="startGame('easy')">Easy</button>
+  <button onclick="startGame('medium')">Medium</button>
+  <button onclick="startGame('hard')">Hard</button>
+  <hr style="border:1px solid #0ff;width:80%">
+  <button onclick="toggleCheat()">Cheat: Slow Time</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const accEl = document.getElementById("accuracy");
+const comboEl = document.getElementById("comboCount");
+const livesEl = document.getElementById("lives");
+
+let words = [];
+let input = "";
+let score = 0, totalTyped = 0, correctTyped = 0;
+let running = false, cheat = false;
+let fallSpeed = 1.5;
+let level = 'easy';
+let combo = 0;
+let lives = 10;
+let glowTimer = 0;
+
+// Word banks
+const easyWords = ["cat","dog","sun","moon","tree","blue","fish","book","star","milk","lamp","apple","car","road","sky","bird","rain","leaf","shoe","cake"];
+const mediumWords = ["planet","guitar","yellow","silver","castle","bridge","jungle","dragon","energy","rocket","purple","mirror","jacket","window","island","pencil","travel","singer","shadow","garden"];
+const hardWords = ["quantum","cybernetic","paradox","spectrum","algorithm","neural","holographic","synchrony","catastrophe","hypothesis","vortex","infinity","transmission","simulation","metaverse","encryption","telemetry","photon","asymmetric","singularity"];
+
+function pickWord() {
+  if(level==="easy") return easyWords[Math.floor(Math.random()*easyWords.length)];
+  if(level==="medium") return mediumWords[Math.floor(Math.random()*mediumWords.length)];
+  return hardWords[Math.floor(Math.random()*hardWords.length)];
+}
+
+function spawnWord(){
+  const text = pickWord();
+  ctx.font = "28px Orbitron";
+  const w = ctx.measureText(text).width;
+  const safeX = Math.random() * (canvas.width - w - 20) + 10;
+  words.push({text, x: safeX, y: 0, glow: Math.random()*360});
+}
+
+function startGame(lvl){
+  level = lvl;
+  document.getElementById("menu").style.display="none";
+  running = true;
+  score = totalTyped = correctTyped = 0;
+  combo = 0;
+  words = [];
+  input = "";
+  if(level==="easy") {fallSpeed=1.5; lives=10;}
+  else if(level==="medium") {fallSpeed=2.5; lives=5;}
+  else {fallSpeed=3.5; lives=3;}
+  updateLivesDisplay();
+  spawnWord();
+  setInterval(spawnWord, 1500);
+  requestAnimationFrame(loop);
+}
+
+function updateLivesDisplay(){
+  livesEl.innerHTML = "❤️".repeat(lives);
+}
+
+function toggleCheat(){
+  cheat = !cheat;
+  alert("Cheat mode: " + (cheat ? "ON (slow motion)" : "OFF"));
+}
+
+document.addEventListener("keydown", e=>{
+  if(!running) return;
+
+  if(e.key.length===1 && /[a-zA-Z]/.test(e.key)) {
+    input += e.key.toLowerCase();
+    totalTyped++;
+
+    let matchedIndex = words.findIndex(w => w.text === input);
+    if(matchedIndex !== -1){
+      combo++;
+      let comboMultiplier = 1 + Math.floor(combo / 5);
+      score += 10 * comboMultiplier;
+      correctTyped += input.length;
+
+      const word = words[matchedIndex];
+      for(let i=0;i<10;i++){
+        setTimeout(()=>{
+          ctx.fillStyle = `hsla(${Math.random()*360},100%,50%,0.7)`;
+          ctx.beginPath();
+          ctx.arc(word.x+Math.random()*60-30, word.y+Math.random()*20-10, Math.random()*6, 0, Math.PI*2);
+          ctx.fill();
+        }, i*30);
+      }
+
+      words.splice(matchedIndex,1);
+      input = "";
+      comboEl.textContent = combo;
+      return;
+    }
+
+    const possible = words.some(w => w.text.startsWith(input));
+    if(!possible) input = "";
+
+  } else if(e.key === "Backspace") {
+    input = input.slice(0,-1);
+  }
+});
+
+function update(){
+  let speed = cheat ? fallSpeed*0.5 : fallSpeed;
+  for(let w of words){
+    w.y += speed;
+    w.glow += 2;
+  }
+
+  for(let i = words.length-1; i >= 0; i--) {
+    if(words[i].y > canvas.height) {
+      words.splice(i,1);
+      input = "";
+      combo = 0;
+      comboEl.textContent = combo;
+      lives--;
+      updateLivesDisplay();
+      if(lives <= 0){
+        running = false;
+        alert(`💀 Game Over! Score: ${score}`);
+        location.reload();
+      }
+    }
+  }
+
+  scoreEl.textContent = score;
+  const acc = totalTyped ? Math.floor((correctTyped/totalTyped)*100) : 100;
+  accEl.textContent = acc;
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.font="28px Orbitron";
+  
+  glowTimer += 0.05;
+  const bgAlpha = 0.3 + 0.2*Math.sin(glowTimer);
+  ctx.fillStyle = `rgba(0,255,255,${bgAlpha})`;
+  ctx.shadowColor = "#0ff";
+  ctx.shadowBlur = 10;
+  
+  for(let w of words){
+    const hue = (w.glow % 360);
+    ctx.fillStyle = `hsl(${hue},100%,60%)`;
+    ctx.fillText(w.text,w.x,w.y);
+  }
+  
+  // Input area background
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.fillRect(0, canvas.height - 60, canvas.width, 60);
+
+  // Input text centered
+  ctx.font = "32px Orbitron";
+  ctx.fillStyle = "#f0f";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+  ctx.shadowColor = "#ff00ff";
+  ctx.shadowBlur = 12;
+  ctx.fillText(input, canvas.width / 2, canvas.height - 20);
+  
+  ctx.shadowBlur = 0;
+  ctx.textAlign = "start";
+  ctx.textBaseline = "alphabetic";
+}
+
+function loop(){
+  if(!running) return;
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

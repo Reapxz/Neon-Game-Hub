@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flappy Bird</title>
+  <style>
+    body { margin: 0; background: skyblue; overflow: hidden; color: white; font-family: Arial, sans-serif; }
+    canvas { display: block; margin: auto; background: #70c5ce; }
+    .btn {
+      position: absolute;
+      top: 20px;
+      background: #00bcd4;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.3s;
+    }
+    .btn:hover { background: #0097a7; }
+    .back-btn { left: 20px; }
+    .menu-btn { right: 20px; }
+
+    /* Overlay menus */
+    #startMenu, #menu {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.9);
+      border: 2px solid #00bcd4;
+      border-radius: 15px;
+      padding: 30px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 20px rgba(0,188,212,0.5);
+    }
+    #startMenu { display: block; }
+    #startMenu h2, #menu h2 { color: #00e5ff; margin-bottom: 15px; }
+    #startMenu button, #menu button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #00bcd4;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    #startMenu button:hover, #menu button:hover { background: #0097a7; }
+  </style>
+</head>
+<body>
+  <button class="btn back-btn" onclick="window.location='index.html'">⬅ Back to Home</button>
+  <button class="btn menu-btn" onclick="toggleMenu()">☰ Menu</button>
+
+  <canvas id="game" width="400" height="600"></canvas>
+
+  <!-- Start Menu -->
+  <div id="startMenu">
+    <h2>🐦 Flappy Bird</h2>
+    <button onclick="startGame()">Start Game</button>
+    <hr>
+    <h3>Difficulty</h3>
+    <button onclick="setDifficulty('easy')">Easy</button>
+    <button onclick="setDifficulty('medium')">Medium</button>
+    <button onclick="setDifficulty('hard')">Hard</button>
+  </div>
+
+  <!-- Pause / Cheat Menu -->
+  <div id="menu">
+    <h2>⚙️ Game Menu</h2>
+    <button onclick="togglePause()">Pause / Resume</button>
+    <button onclick="toggleCheat()">Cheat: Low Gravity</button>
+    <button onclick="resetGame()">Reset Game</button>
+    <button onclick="toggleMenu()">Close Menu</button>
+  </div>
+
+  <script>
+    const canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+
+    const birdRadius = 15;
+    const canvasWidth = canvas.width, canvasHeight = canvas.height;
+
+    let birdY = canvasHeight/2, birdVel=0;
+    let pipes = [], score=0;
+    let gravity=0.5, jumpPower=8, pipeSpeed=3;
+    let paused=false, cheatActive=false, gameStarted=false;
+
+    // Sounds
+    const jumpSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+    const scoreSound = new Audio("https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg");
+    const crashSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+
+    // === Menus ===
+    function toggleMenu() {
+      const menu = document.getElementById("menu");
+      menu.style.display = menu.style.display==='block' ? 'none' : 'block';
+      paused = menu.style.display==='block';
+    }
+
+    function togglePause() {
+      paused = !paused;
+      toggleMenu();
+    }
+
+    function toggleCheat() {
+      cheatActive = !cheatActive;
+      gravity = cheatActive ? 0.35 : 0.5;
+      jumpPower = cheatActive ? 10 : 8;
+      alert("Cheat " + (cheatActive ? "Activated" : "Deactivated"));
+    }
+
+    function setDifficulty(level){
+      if(level==='easy'){pipeSpeed=2; gravity=0.4;}
+      if(level==='medium'){pipeSpeed=3; gravity=0.5;}
+      if(level==='hard'){pipeSpeed=4; gravity=0.6;}
+      alert("Difficulty set to "+level.toUpperCase());
+    }
+
+    function startGame(){
+      gameStarted = true;
+      document.getElementById("startMenu").style.display = "none";
+    }
+
+    function resetGame(){
+      birdY=canvasHeight/2; birdVel=0; pipes=[]; score=0;
+      gravity=0.5; pipeSpeed=3; cheatActive=false; paused=false; gameStarted=false;
+      document.getElementById("startMenu").style.display="block";
+    }
+
+    // Pipes
+    function addPipe(){
+      if(gameStarted && !paused) {
+        let top=Math.random()*200+50;
+        pipes.push({x:canvasWidth, top, gap:150});
+      }
+    }
+    setInterval(addPipe,2000);
+
+    // Input
+    document.addEventListener("keydown", e=>{
+      if(e.code==="Space" && gameStarted && !paused){
+        birdVel=-jumpPower;
+        jumpSound.play();
+      }
+    });
+
+    // Update
+    function update(){
+      if(!gameStarted || paused) return;
+
+      birdVel+=gravity;
+      birdY+=birdVel;
+
+      pipes.forEach(p=>p.x-=pipeSpeed);
+      pipes=pipes.filter(p=>p.x>-50);
+
+      pipes.forEach(p=>{
+        if(p.x < 50 && p.x + 50 > 30 && (birdY < p.top || birdY > p.top + p.gap)){
+          crashSound.play();
+          setTimeout(()=>alert("Game Over! Score: "+score),10);
+          resetGame();
+        }
+        if(p.x===47){score++; scoreSound.play();}
+      });
+
+      if(birdY>canvasHeight || birdY<0){
+        crashSound.play();
+        setTimeout(()=>alert("Game Over! Score: "+score),10);
+        resetGame();
+      }
+    }
+
+    // Draw
+    function draw(){
+      ctx.fillStyle="#70c5ce"; ctx.fillRect(0,0,canvasWidth,canvasHeight);
+      ctx.fillStyle="green"; pipes.forEach(p=>{ctx.fillRect(p.x,0,50,p.top); ctx.fillRect(p.x,p.top+p.gap,50,canvasHeight);});
+      ctx.fillStyle="yellow"; ctx.beginPath(); ctx.arc(50,birdY,birdRadius,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="white"; ctx.font="20px Arial"; ctx.fillText("Score: "+score,10,30);
+
+      if(paused){
+        ctx.fillStyle="rgba(0,0,0,0.7)";
+        ctx.fillRect(0,0,canvasWidth,canvasHeight);
+        ctx.fillStyle="#00e5ff"; ctx.font="30px Arial";
+        ctx.fillText("Game Paused",canvasWidth/2-90,canvasHeight/2);
+      }
+    }
+
+    function loop(){ update(); draw(); requestAnimationFrame(loop); }
+    loop();
+  </script>
+</body>
+</html>
